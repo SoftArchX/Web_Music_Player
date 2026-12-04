@@ -207,6 +207,16 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
 .dlg-act{display:flex;gap:8px;justify-content:flex-start;flex-direction:row-reverse}
 #toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:50;width:min(480px,92vw);pointer-events:none}
 .toast{background:var(--raise);border:1px solid var(--line);border-left:3px solid var(--accent);padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 4px}
+.stat{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px}
+.stat b{display:block;font-size:18px}.stat span{font-size:12px;color:var(--mute)}
+.stat-h{margin:14px 4px 4px;font-size:13px;font-weight:700;color:var(--mute)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:100px;margin:6px 4px 2px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%}
+.bars i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.bars small{font-size:11px;color:var(--mute)}
+.stat-list{list-style:none;margin:0 4px;padding:0;font-size:14px}
+.stat-list li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
 .toast .toast-act{pointer-events:auto;margin-left:10px;background:transparent;border:1px solid var(--line);color:var(--accent);border-radius:8px;padding:3px 10px;font-weight:600}
 .toast.err{border-left-color:var(--danger)}
 .toast.ok{border-left-color:var(--ok)}
@@ -330,6 +340,10 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
           <button class="btn small" type="button" id="btnSvcEdit" aria-pressed="false" title="Servis listesini düzenle">Düzenle</button>
         </span>
       </div>
+      <div class="srcbar" id="simBar" hidden>
+        <span id="simInfo"></span>
+        <span class="srcbtns"><button class="btn small" type="button" id="btnSim">Hepsini göster</button></span>
+      </div>
       <div id="shBox" hidden>
         <div class="srcbar"><span>Son aramalar</span><button class="btn small" type="button" id="btnShClear">Temizle</button></div>
         <div class="chips" id="shChips"></div>
@@ -363,10 +377,11 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
           <button class="btn small" type="button" data-k="recent" aria-pressed="false">Son 30 gün</button>
           <button class="btn small" type="button" data-k="never" aria-pressed="false">Hiç dinlenmemiş</button>
           <button class="btn small" type="button" data-k="year" aria-pressed="false">Geçen yıl bu günler</button>
+          <button class="btn small" type="button" data-k="stats" aria-pressed="false">İstatistik</button>
         </span>
       </div>
       <p class="hint" id="smNote"></p>
-      <div class="srcbar">
+      <div class="srcbar" id="smBar">
         <span id="smCount"></span>
         <span class="srcbtns">
           <button class="btn small primary" type="button" id="smPlay">Hepsini çal</button>
@@ -374,6 +389,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
         </span>
       </div>
       <ul class="rows" id="smItems"></ul>
+      <div id="smStats" hidden></div>
     </div>
     <div class="panel" id="panelRec" role="tabpanel" aria-labelledby="tabRec" hidden>
       <div class="srcbar">
@@ -584,7 +600,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   /* ——— Durum ——— */
   let state = {
     playlists: [{ id: uid(), name: 'Kitaplık', items: [] }],
-    activeId: null, shuffle: false, repeat: 'off', now: null, queue: [], vol: 100, rate: 1, pos: null, bk: 0, recent: [], smart: true, chg: 0, bkSnooze: 0, lp: {}, remOn: true, remAt: 0, radio: false, ph: []
+    activeId: null, shuffle: false, repeat: 'off', now: null, queue: [], vol: 100, rate: 1, pos: null, bk: 0, recent: [], smart: true, chg: 0, bkSnooze: 0, lp: {}, remOn: true, remAt: 0, radio: false, ph: [], dl: {}
   };
   let playing = false, hist = [], errStreak = 0;
   const played = new Set(), bad = new Set();
@@ -637,6 +653,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
         if (d.lp && typeof d.lp === 'object' && !Array.isArray(d.lp)) Object.entries(d.lp).slice(0, 4000).forEach(([k, v]) => { if (ID_RE.test(k) && Number.isFinite(v) && v > 0) state.lp[k] = v; });
         if (d.remOn === false) state.remOn = false;
         if (d.radio === true) state.radio = true;
+        if (d.dl && typeof d.dl === 'object' && !Array.isArray(d.dl)) Object.entries(d.dl).slice(-500).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v) && v > 0 && v < 90000) state.dl[k] = Math.round(v); });
         if (Array.isArray(d.ph)) state.ph = d.ph.filter(x => Array.isArray(x) && Number.isFinite(x[0]) && x[0] > 0 && typeof x[1] === 'string' && ID_RE.test(x[1])).slice(-2500).map(x => [x[0], x[1]]);
         if (Number.isFinite(d.remAt) && d.remAt > 0) state.remAt = d.remAt;
         if (Number.isFinite(d.chg) && d.chg > 0) state.chg = Math.floor(d.chg);
@@ -650,7 +667,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   }
   let saveT = 0;
   function flush() {
-    try { localStorage.setItem(LS, JSON.stringify({ v: 1, playlists: state.playlists, activeId: state.activeId, shuffle: state.shuffle, repeat: state.repeat, now: state.now, queue: state.queue, vol: state.vol, rate: state.rate, pos: state.pos, bk: state.bk, recent: state.recent, smart: state.smart, lp: state.lp, remOn: state.remOn, remAt: state.remAt, radio: state.radio, ph: state.ph, chg: state.chg, bkSnooze: state.bkSnooze, bad: [...bad].slice(0, 2000) })); renderSto(); } catch (e) { if (e && e.name === 'QuotaExceededError') stoFull(); }
+    try { localStorage.setItem(LS, JSON.stringify({ v: 1, playlists: state.playlists, activeId: state.activeId, shuffle: state.shuffle, repeat: state.repeat, now: state.now, queue: state.queue, vol: state.vol, rate: state.rate, pos: state.pos, bk: state.bk, recent: state.recent, smart: state.smart, lp: state.lp, remOn: state.remOn, remAt: state.remAt, radio: state.radio, ph: state.ph, dl: state.dl, chg: state.chg, bkSnooze: state.bkSnooze, bad: [...bad].slice(0, 2000) })); renderSto(); } catch (e) { if (e && e.name === 'QuotaExceededError') stoFull(); }
   }
   function save() { clearTimeout(saveT); saveT = setTimeout(flush, 150); }
 
@@ -974,6 +991,44 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     return items;
   }
 
+  /* Benzer adlı kopyalar: “Resmî video / Lyrics / HD / (Official Audio)” gibi eklerle aynı şarkının farklı yüklemelerini aynı sayar.
+     Canlı, remix, cover, akustik, yavaşlatılmış gibi gerçekten farklı sürümler farklı kalır. */
+  const SIM_NOISE = new Set(['official', 'video', 'audio', 'lyrics', 'lyric', 'lyrical', 'music', 'hd', 'hq', '4k', '1080p', '720p', 'mv', 'clip', 'klip', 'resmi', 'muzik', 'sozleri', 'visualizer', 'visualiser', 'videoclip', 'topic', 'vevo', 'ft', 'feat', 'featuring', 'with', 'full', 'song', 'sarki', 'orijinal', 'remastered', 'remaster']);
+  const SIM_OFFI = /vevo|\btopic\b|official|resmi/i;
+  const simCache = new Map();
+  function titleKey(title, author) {
+    const ck = title + '\u0001' + (author || '');
+    const c = simCache.get(ck); if (c) return c;
+    const f = x => String(x || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/ı/g, 'i');
+    const split = x => f(x).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    let t = split(title).filter(w => !SIM_NOISE.has(w));
+    const au = new Set(split(author).filter(w => w.length > 1));
+    const t2 = t.filter(w => !au.has(w));
+    if (t2.length) t = t2;
+    t = [...new Set(t)];
+    const k = { t, sig: t.slice().sort().join(' ') };
+    if (simCache.size > 6000) simCache.clear();
+    simCache.set(ck, k); return k;
+  }
+  function sameSong(a, b) {
+    if (!a.t.length || !b.t.length) return false;
+    if (a.sig === b.sig) return true;
+    if (Math.min(a.t.length, b.t.length) < 4) return false;
+    const sb = new Set(b.t); let inter = 0; for (const w of a.t) if (sb.has(w)) inter++;
+    return inter / (a.t.length + b.t.length - inter) >= 0.8;
+  }
+  function dedupSimilar(items, knownSigs) {
+    const out = []; let hidden = 0;
+    for (const it of items) {
+      const k = titleKey(it.title, it.author);
+      if (knownSigs && k.sig && knownSigs.has(k.sig)) { hidden++; continue; }
+      const g = out.find(o => sameSong(o.k, k));
+      if (g) { hidden++; if (!SIM_OFFI.test(g.it.author || '') && SIM_OFFI.test(it.author || '')) { g.it = it; } continue; }
+      out.push({ it, k });
+    }
+    return { items: out.map(o => o.it), hidden };
+  }
+
   /* Arama geçmişi (yalnızca bu tarayıcıda) */
   const LS_SH = 'Web_Music_Player_by_SoftArchX.searches';
   let searches = [];
@@ -1009,7 +1064,8 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     setTab('search'); renderSearch();
     if (matchMedia('(max-width:1100px)').matches) $('#queue').scrollIntoView();
     try {
-      S.items = await searchFree(q);
+      const all = await searchFree(q), dd = dedupSimilar(all);
+      S.all = all; S.dedup = dd.items; S.hidden = dd.hidden; S.showAll = false; S.items = dd.items;
       S.status = S.items.length ? 'ok' : 'none';
       if (S.items.length) { learnSearch(q, S.items); addSearch(q); }
     } catch (e) {
@@ -1360,10 +1416,12 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
       st.textContent = 'Üstteki kutuya bir şey yazıp Enter’a bas.';
       ul.replaceChildren(); return;
     }
-    if (S.status === 'loading') { st.hidden = false; st.textContent = 'Aranıyor…'; ul.replaceChildren(); return; }
+    if (S.status === 'loading') { st.hidden = false; $('#simBar').hidden = true; st.textContent = 'Aranıyor…'; ul.replaceChildren(); return; }
     if (S.status === 'err') { st.hidden = false; st.classList.add('err'); st.textContent = S.msg; ul.replaceChildren(); return; }
     if (S.status === 'none') { st.hidden = false; st.textContent = '“' + S.q + '” için sonuç bulunamadı.'; ul.replaceChildren(); return; }
     st.hidden = true;
+    $('#simBar').hidden = !S.hidden;
+    if (S.hidden) { $('#simInfo').textContent = S.hidden + ' benzer sonuç gizlendi.'; $('#btnSim').textContent = S.showAll ? 'Benzerleri gizle' : 'Hepsini göster'; }
     const pl = active();
     ul.replaceChildren(...S.items.map(it => {
       const inList = pl.items.some(x => x.id === it.id);
@@ -3343,6 +3401,94 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
  [
   "Çalınacak parça yok.",
   "No tracks to play."
+ ],
+ [
+  "{n} benzer sonuç gizlendi.",
+  "{n} similar results hidden."
+ ],
+ [
+  "Hepsini göster",
+  "Show all"
+ ],
+ [
+  "Benzerleri gizle",
+  "Hide similar"
+ ],
+ [
+  "İstatistik",
+  "Statistics"
+ ],
+ [
+  "Yalnızca bu cihazdaki dinleme süresi ve geçmişten hesaplanır.",
+  "Calculated only from the listening time and history on this device."
+ ],
+ [
+  "Toplam dinleme",
+  "Total listening"
+ ],
+ [
+  "Son 7 gün",
+  "Last 7 days"
+ ],
+ [
+  "Dinlenen parça",
+  "Tracks played"
+ ],
+ [
+  "Günlük ortalama (30 gün)",
+  "Daily average (30 days)"
+ ],
+ [
+  "Son 7 gün (dakika)",
+  "Last 7 days (minutes)"
+ ],
+ [
+  "En çok dinlenen sanatçılar",
+  "Top artists"
+ ],
+ [
+  "En çok dinlediğin saat",
+  "Your busiest hour"
+ ],
+ [
+  "Henüz istatistik yok. Öğrenme açıkken bir şeyler dinledikçe dolar.",
+  "No statistics yet. They fill up as you listen while learning is on."
+ ],
+ [
+  "Geçmişi sıfırla",
+  "Reset history"
+ ],
+ [
+  "Dinleme geçmişi silinsin mi?",
+  "Delete listening history?"
+ ],
+ [
+  "Dinleme süreleri ve akıllı liste geçmişi silinir. Öneri profilin ve listelerin etkilenmez.",
+  "Listening times and smart-list history will be deleted. Your recommendation profile and lists are not affected."
+ ],
+ [
+  "Dinleme geçmişi silindi.",
+  "Listening history deleted."
+ ],
+ [
+  "{h} sa {m} dk",
+  "{h} h {m} min"
+ ],
+ [
+  "{h} sa",
+  "{h} h"
+ ],
+ [
+  "{n} sn",
+  "{n} s"
+ ],
+ [
+  "{n} dk",
+  "{n} min"
+ ],
+ [
+  "Listelerindeki parçalardan",
+  "From your lists"
  ]
 ];
   const EXACT = new Map(), PATS = [];
@@ -3521,6 +3667,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     const now = Date.now(), dt = lis.t ? Math.min(2000, now - lis.t) : 0; lis.t = now;
     const n = state.now; if (!n) return;
     if (lis.vid !== n.vid) { lis = { vid: n.vid, sec: 0, done: false, t: now }; return; }
+    if (playing && taste.on && dt) dlAdd(dt / 1000);
     if (playing && !lis.done) { lis.sec += dt / 1000; if (lis.sec >= 30) { lis.done = true; learn(curItem(), 1); logPlay(lis.vid); recAuto(); } }
   }
   function noteSkip() {
@@ -3614,10 +3761,15 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
       cands.push({ it: Object.assign({}, it, { why, how: hit.length ? 'Eşleşen kelimeler: ' + hit.slice(0, 3).join(', ') : '' }), ak, score });
     }
     cands.sort((x, y) => y.score - x.score);
-    const per = new Map(), out = [];
+    const libSigs = new Set(); state.playlists.forEach(p => p.items.forEach(x => { const k = titleKey(x.title, x.author); if (k.sig) libSigs.add(k.sig); }));
+    state.queue.forEach(x => { const k = titleKey(x.title, x.author); if (k.sig) libSigs.add(k.sig); });
+    const per = new Map(), out = [], pickedK = [];
     for (const c of cands) {
       const n = per.get(c.ak) || 0;
       if (c.ak && n >= 2) continue;
+      const kk = titleKey(c.it.title, c.it.author);
+      if ((kk.sig && libSigs.has(kk.sig)) || pickedK.some(x => sameSong(x, kk))) continue;
+      pickedK.push(kk);
       per.set(c.ak, n + 1); out.push(c.it);
       if (out.length >= 15) break;
     }
@@ -3770,8 +3922,8 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
 
   /* ——— Akıllı listeler: dinleme geçmişinden (yalnızca bu cihazda) otomatik oluşur ——— */
   let smKind = 'top';
-  const SM_NOTES = { top: 'Listelerindeki parçalardan en çok dinlediklerin (30 sn’den uzun dinlemeler sayılır).', recent: 'Son 30 günde dinlediklerin.', never: 'Listelerinde olup hiç dinlemediğin parçalar.', year: 'Geçen yıl bu günlerde (±7 gün) dinlediklerin.' };
-  const SM_NAMES = { top: 'En çok dinlenen', recent: 'Son 30 gün', never: 'Hiç dinlenmemiş', year: 'Geçen yıl bu günler' };
+  const SM_NOTES = { stats: 'Yalnızca bu cihazdaki dinleme süresi ve geçmişten hesaplanır.', top: 'Listelerindeki parçalardan en çok dinlediklerin (30 sn’den uzun dinlemeler sayılır).', recent: 'Son 30 günde dinlediklerin.', never: 'Listelerinde olup hiç dinlemediğin parçalar.', year: 'Geçen yıl bu günlerde (±7 gün) dinlediklerin.' };
+  const SM_NAMES = { stats: 'İstatistik', top: 'En çok dinlenen', recent: 'Son 30 gün', never: 'Hiç dinlenmemiş', year: 'Geçen yıl bu günler' };
   function smCompute(kind) {
     const lib = new Map(); state.playlists.forEach(p => p.items.forEach(x => { if (!lib.has(x.id)) lib.set(x.id, x); }));
     const now = Date.now(), DAY = 864e5, ph = state.ph, out = [];
@@ -3794,9 +3946,59 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     return out;
   }
   const plOf = id => state.playlists.find(p => p.items.some(x => x.id === id)) || active();
+  const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function fmtDur(sec) {
+    sec = Math.round(sec || 0);
+    if (sec < 60) return sec + ' sn';
+    const m = Math.round(sec / 60);
+    if (m < 60) return m + ' dk';
+    const h = Math.floor(m / 60), r = m % 60;
+    return r ? h + ' sa ' + r + ' dk' : h + ' sa';
+  }
+  function dlAdd(sec) {
+    const k = dkey(new Date());
+    if (!(k in state.dl)) { const ks = Object.keys(state.dl).sort(); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(x => delete state.dl[x]); }
+    state.dl[k] = (state.dl[k] || 0) + sec; dlPend += sec;
+    if (dlPend >= 20) { dlPend = 0; save(); }
+  }
+  let dlPend = 0;
+  function renderStats() {
+    const box = $('#smStats'), now = new Date(), dl = state.dl, ph = state.ph;
+    const total = Object.values(dl).reduce((a, b) => a + b, 0);
+    const day = i => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); return { d, v: dl[dkey(d)] || 0 }; };
+    const last = n => Array.from({ length: n }, (_, i) => day(i));
+    const w7 = last(7).reverse(), s7 = w7.reduce((a, x) => a + x.v, 0), s30 = last(30).reduce((a, x) => a + x.v, 0);
+    if (!total && !ph.length) { box.replaceChildren(el('p', { class: 'hint' }, 'Henüz istatistik yok. Öğrenme açıkken bir şeyler dinledikçe dolar.')); return; }
+    const card = (v, l) => el('div', { class: 'stat' }, el('b', {}, v), el('span', {}, l));
+    const mx = Math.max(1, ...w7.map(x => x.v));
+    const wd = new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'tr', { weekday: 'short' });
+    const bars = el('div', { class: 'bars', role: 'img', 'aria-label': 'Son 7 gün (dakika)' }, ...w7.map(x =>
+      el('div', { title: wd.format(x.d) + ': ' + fmtDur(x.v) }, el('i', { style: 'height:' + Math.round(x.v / mx * 100) + '%' }), el('small', {}, wd.format(x.d)))));
+    const lib = new Map(); state.playlists.forEach(p => p.items.forEach(x => { if (!lib.has(x.id)) lib.set(x.id, x); }));
+    const ac = new Map(), hr = new Array(24).fill(0);
+    ph.forEach(([t, id]) => { hr[new Date(t).getHours()]++; const it = lib.get(id), ak = it && authorKey(it.author); if (ak) { const e = ac.get(ak) || { n: 0, name: it.author }; e.n++; ac.set(ak, e); } });
+    const top = [...ac.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+    const bh = hr.indexOf(Math.max(...hr));
+    box.replaceChildren(
+      el('div', { class: 'stat-grid' }, card(fmtDur(total), 'Toplam dinleme'), card(fmtDur(s7), 'Son 7 gün'), card(fmtDur(s30 / 30), 'Günlük ortalama (30 gün)'), card(String(ph.length), 'Dinlenen parça')),
+      el('div', { class: 'stat-h' }, 'Son 7 gün (dakika)'), bars,
+      top.length ? el('div', { class: 'stat-h' }, 'En çok dinlenen sanatçılar') : null,
+      top.length ? el('ul', { class: 'stat-list' }, ...top.map(x => el('li', {}, el('span', {}, x.name), el('span', {}, x.n + ' kez')))) : null,
+      ph.length >= 3 ? el('div', { class: 'stat-h' }, 'En çok dinlediğin saat') : null,
+      ph.length >= 3 ? el('p', { class: 'hint' }, String(bh).padStart(2, '0') + ':00–' + String((bh + 1) % 24).padStart(2, '0') + ':00') : null,
+      el('p', {}, el('button', { class: 'btn small danger', type: 'button', id: 'smReset', onclick: resetHist }, 'Geçmişi sıfırla')));
+  }
+  async function resetHist() {
+    const yes = await ask({ title: 'Dinleme geçmişi silinsin mi?', message: 'Dinleme süreleri ve akıllı liste geçmişi silinir. Öneri profilin ve listelerin etkilenmez.', ok: 'Sil', danger: true });
+    if (!yes) return;
+    state.ph = []; state.dl = {}; save(); renderSm(); toast('Dinleme geçmişi silindi.', 'ok');
+  }
   function renderSm() {
     for (const b of document.querySelectorAll('#smKinds [data-k]')) b.setAttribute('aria-pressed', String(b.dataset.k === smKind));
     $('#smNote').textContent = SM_NOTES[smKind];
+    const isSt = smKind === 'stats';
+    $('#smStats').hidden = !isSt; $('#smItems').hidden = isSt; $('#smBar').hidden = isSt;
+    if (isSt) { renderStats(); return; }
     const rows = smCompute(smKind), ul = $('#smItems');
     $('#smCount').textContent = rows.length + ' / ' + SM_NAMES[smKind];
     $('#smPlay').disabled = $('#smSave').disabled = !rows.length;
@@ -4091,6 +4293,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     $('#tabSearch').addEventListener('click', () => setTab('search'));
     $('#tabQueue').addEventListener('click', () => setTab('queue'));
     $('#tabRec').addEventListener('click', () => setTab('rec'));
+    $('#btnSim').addEventListener('click', () => { S.showAll = !S.showAll; S.items = S.showAll ? S.all : S.dedup; renderSearch(); });
     $('#btnRecPlay').addEventListener('click', playRecs);
     $('#tabSmart').addEventListener('click', () => setTab('smart'));
     document.querySelectorAll('#smKinds [data-k]').forEach(b => b.addEventListener('click', () => { smKind = b.dataset.k; renderSm(); }));

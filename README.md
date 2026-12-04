@@ -30,6 +30,7 @@ Web Music Player is a YouTube player that runs entirely in your browser, with no
 - Search goes through public Piped, then Invidious JSON services, and falls back to reading YouTube pages through a CORS proxy
 - Paste a video or playlist link and it is recognized automatically (it asks before adding a whole playlist)
 - Visible status of every search service and which one answered, a speed check, an editable service list and search history
+- **Similar-title filter:** hides re-uploads of the same song that differ only by tags like “Official Video”, “Lyrics” or “HD” (live, remix and cover versions are kept); one tap shows them all. Recommendations skip songs you already have
 
 **Playlists**
 - Multiple lists, drag-and-drop ordering, move/copy between lists, filter
@@ -43,7 +44,7 @@ Web Music Player is a YouTube player that runs entirely in your browser, with no
 - Searches count as a weak signal (each search once; ignored while learning is off)
 - Occasional **reminder of an old favorite** (at most every 3 days, can be turned off)
 
-**Smart lists** (built from on-device listening history only): *Most played*, *Last 30 days*, *Never played*, *This time last year*. Play them all or save them as a real list. History is kept only while learning is on and covers the last 2500 plays longer than 30 s.
+**Smart lists and statistics** (built from on-device listening history only): *Most played*, *Last 30 days*, *Never played*, *This time last year*, plus a **Statistics** view with total listening time, a 7-day chart, top artists and your busiest hour, with a reset button. Play them all or save them as a real list. History is kept only while learning is on and covers the last 2500 plays longer than 30 s.
 
 **Other**
 - Turkish / English switch, light / dark / auto theme, storage usage meter, keyboard shortcuts
@@ -91,6 +92,7 @@ Web Music Player, sunucusu ve API anahtarı olmadan tamamen tarayıcında çalı
 - Arama önce herkese açık Piped, sonra Invidious JSON servislerinden yapılır; olmazsa YouTube sayfası CORS proxy üzerinden okunur
 - Video veya oynatma listesi bağlantısı yapıştırınca otomatik tanınır (tüm listeyi eklemeden önce sorar)
 - Servislerin ve cevap veren kaynağın görünür durumu, hız testi, düzenlenebilir servis listesi ve arama geçmişi
+- **Benzer ad filtresi:** aynı şarkının “Official Video”, “Lyrics”, “HD” gibi eklerle farklılaşan kopya yüklemelerini gizler (canlı, remix, cover sürümleri kalır); tek dokunuşla hepsi gösterilir. Öneriler zaten sahip olduğun şarkıları atlar
 
 **Listeler**
 - Birden çok liste, sürükle-bırak sıralama, listeler arası taşıma/kopyalama, filtre
@@ -104,7 +106,7 @@ Web Music Player, sunucusu ve API anahtarı olmadan tamamen tarayıcında çalı
 - Aramalar zayıf bir sinyal sayılır (her arama bir kez; Öğrenme kapalıyken sayılmaz)
 - Arada bir **eski bir favoriyi hatırlatma** (en sık 3 günde bir, kapatılabilir)
 
-**Akıllı listeler** (yalnızca cihazdaki dinleme geçmişinden): *En çok dinlenen*, *Son 30 gün*, *Hiç dinlenmemiş*, *Geçen yıl bu günler*. Hepsini çalabilir veya gerçek bir liste olarak kaydedebilirsin. Geçmiş yalnızca Öğrenme açıkken tutulur ve 30 sn'den uzun dinlenen son 2500 parçayı kapsar.
+**Akıllı listeler ve istatistik** (yalnızca cihazdaki dinleme geçmişinden): *En çok dinlenen*, *Son 30 gün*, *Hiç dinlenmemiş*, *Geçen yıl bu günler* ve toplam dinleme süresi, 7 günlük grafik, en çok dinlenen sanatçılar ve en aktif saatini gösteren **İstatistik** görünümü (sıfırlama düğmesiyle). Hepsini çalabilir veya gerçek bir liste olarak kaydedebilirsin. Geçmiş yalnızca Öğrenme açıkken tutulur ve 30 sn'den uzun dinlenen son 2500 parçayı kapsar.
 
 **Diğer**
 - Türkçe / İngilizce düğmesi, açık/koyu/otomatik tema, depolama göstergesi, klavye kısayolları

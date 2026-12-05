@@ -43,7 +43,7 @@ button{cursor:pointer}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* ——— Yerleşim ——— */
-.app{display:grid;grid-template-columns:230px minmax(0,1fr) 390px;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+.app{display:grid;grid-template-columns:var(--ws,230px) minmax(0,1fr) var(--wq,390px);grid-template-rows:auto minmax(0,1fr);height:100dvh}
 .top{grid-column:1/-1;display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
 .brand{margin:0;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;letter-spacing:-.03em;padding-right:6px}
 .brand img{width:32px;height:32px;border-radius:8px;flex:none}
@@ -95,7 +95,11 @@ button{cursor:pointer}
 .note{margin:12px auto 0;max-width:1100px;padding:10px 14px;border-radius:10px;background:var(--raise);color:var(--text);font-size:13.5px;border-left:3px solid var(--accent)}
 .note code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
 
-.queue{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.rz{position:relative;height:100%;width:9px;cursor:col-resize;z-index:5;touch-action:none;background:transparent}
+.rz:hover,.rz:focus-visible,.rz.drag{background:linear-gradient(var(--accent),var(--accent)) center/3px 100% no-repeat;outline:0}
+.side{position:relative;grid-area:2/1}
+.stage{grid-area:2/2}
+.queue{grid-area:2/3;position:relative;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;padding:12px;background:transparent;border:0;color:var(--mute);font-weight:600;border-bottom:2px solid transparent}
 .tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
@@ -222,6 +226,8 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
 .toast.ok{border-left-color:var(--ok)}
 
 @media (max-width:1100px){
+  .rz{display:none}
+  .side,.stage,.queue{grid-area:auto}
   .app{grid-template-columns:210px minmax(0,1fr);grid-template-rows:auto auto auto;height:auto;min-height:100dvh}
   .queue{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}
   .panel{max-height:none;overflow:visible}
@@ -260,6 +266,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     <button class="ib" type="button" id="btnHelp" aria-label="Kısayollar" title="Kısayollar (?)"><b aria-hidden="true">?</b></button>
   </header>
 
+  <div class="rz" id="rzS" role="separator" aria-orientation="vertical" tabindex="0" style="grid-area:2/1;justify-self:end;margin-right:-5px" aria-label="Paneli yeniden boyutlandır" title="Paneli yeniden boyutlandır (sürükle, ←/→, çift tıkla sıfırla)"></div>
   <aside class="side">
     <h2>Çalma listeleri</h2>
     <nav id="plList" aria-label="Çalma listeleri"></nav>
@@ -311,6 +318,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     <p class="note" id="fileNote" hidden>Dosyayı doğrudan açarsan YouTube “Hata 153” verebilir. GitHub Pages gibi bir https adresinden aç.</p>
   </main>
 
+  <div class="rz" id="rzQ" role="separator" aria-orientation="vertical" tabindex="0" style="grid-area:2/3;justify-self:start;margin-left:-5px" aria-label="Paneli yeniden boyutlandır" title="Paneli yeniden boyutlandır (sürükle, ←/→, çift tıkla sıfırla)"></div>
   <section class="queue" id="queue">
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tabList" aria-selected="true" aria-controls="panelList">Liste</button>
@@ -337,12 +345,12 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
         <span id="srcText"></span>
         <span class="srcbtns">
           <button class="btn small" type="button" id="btnSvcCheck" title="Her servise sabit bir deneme araması (“müzik”) gönderip hangilerinin çalıştığını ve ne kadar hızlı olduğunu gösterir">Kontrol et</button>
-          <button class="btn small" type="button" id="btnSvcEdit" aria-pressed="false" title="Servis listesini düzenle">Düzenle</button>
+          <button class="btn small" type="button" id="btnSvcEdit" aria-pressed="false" title="Servisleri silmek veya varsayılana dönmek için düzenleme kipini aç">Düzenle</button>
         </span>
       </div>
       <div class="srcbar" id="simBar" hidden>
         <span id="simInfo"></span>
-        <span class="srcbtns"><button class="btn small" type="button" id="btnSim">Hepsini göster</button></span>
+        <span class="srcbtns"><button class="btn small" type="button" id="btnSim">Gizlenenleri göster</button><button class="btn small" type="button" id="btnSimOn" aria-pressed="true" title="Aynı şarkının farklı yüklemelerini (Official Video, Lyrics, HD…) arama ve önerilerde gizler">Benzerleri gizle: açık</button></span>
       </div>
       <div id="shBox" hidden>
         <div class="srcbar"><span>Son aramalar</span><button class="btn small" type="button" id="btnShClear">Temizle</button></div>
@@ -351,12 +359,13 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
       <details class="svc" id="svc" open>
         <summary id="svcSum"></summary>
         <ul id="svcList"></ul>
+        <p class="hint" id="svcHint">Kendi Piped veya Invidious sunucunu ekleyebilirsin (yalnızca https ve alan adı, örn. https://ornek.org).</p>
+        <form class="svc-add" id="svcAdd" autocomplete="off">
+          <select id="svcType" aria-label="Servis türü"><option value="piped">Piped</option><option value="invidious">Invidious</option></select>
+          <input id="svcUrl" type="text" inputmode="url" placeholder="https://ornek.org" aria-label="Servis adresi" maxlength="120" spellcheck="false">
+          <button class="btn small primary" type="submit">Ekle</button>
+        </form>
         <div id="svcEdit" hidden>
-          <form class="svc-add" id="svcAdd" autocomplete="off">
-            <select id="svcType" aria-label="Servis türü"><option value="piped">Piped</option><option value="invidious">Invidious</option></select>
-            <input id="svcUrl" type="text" inputmode="url" placeholder="https://ornek.org" aria-label="Servis adresi" maxlength="120" spellcheck="false">
-            <button class="btn small primary" type="submit">Ekle</button>
-          </form>
           <button class="btn small" type="button" id="btnSvcReset">Varsayılana dön</button>
         </div>
       </details>
@@ -410,6 +419,10 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
           <button class="btn small" type="button" id="btnRemNow">Eskiyi hatırlat</button>
           <button class="btn small" type="button" id="btnRem" aria-pressed="true" title="Arada bir, uzun süredir dinlemediğin sevdiğin bir parçayı hatırlatır (en sık 3 günde bir)">Hatırlatma: açık</button>
         </span>
+      </div>
+      <div class="srcbar">
+        <span>Benzer adlı şarkılar</span>
+        <span class="srcbtns"><button class="btn small" type="button" id="btnRecSim" aria-pressed="true" title="Aynı şarkının farklı yüklemelerini (Official Video, Lyrics, HD…) arama ve önerilerde gizler">Benzerleri gizle: açık</button></span>
       </div>
       <p class="rec-note">Öneriler yalnızca bu cihazda, dinlediklerinden hesaplanır. Profilin hiçbir yere gönderilmez; yalnızca aday bulmak için arama servislerine sanatçı/kelime araması yapılır, tıpkı normal arama gibi.</p>
       <p class="hint" id="recStatus"></p>
@@ -600,7 +613,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   /* ——— Durum ——— */
   let state = {
     playlists: [{ id: uid(), name: 'Kitaplık', items: [] }],
-    activeId: null, shuffle: false, repeat: 'off', now: null, queue: [], vol: 100, rate: 1, pos: null, bk: 0, recent: [], smart: true, chg: 0, bkSnooze: 0, lp: {}, remOn: true, remAt: 0, radio: false, ph: [], dl: {}
+    activeId: null, shuffle: false, repeat: 'off', now: null, queue: [], vol: 100, rate: 1, pos: null, bk: 0, recent: [], smart: true, chg: 0, bkSnooze: 0, lp: {}, remOn: true, remAt: 0, radio: false, ph: [], dl: {}, sim: true, rs: []
   };
   let playing = false, hist = [], errStreak = 0;
   const played = new Set(), bad = new Set();
@@ -653,6 +666,8 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
         if (d.lp && typeof d.lp === 'object' && !Array.isArray(d.lp)) Object.entries(d.lp).slice(0, 4000).forEach(([k, v]) => { if (ID_RE.test(k) && Number.isFinite(v) && v > 0) state.lp[k] = v; });
         if (d.remOn === false) state.remOn = false;
         if (d.radio === true) state.radio = true;
+        if (d.sim === false) state.sim = false;
+        if (Array.isArray(d.rs)) state.rs = d.rs.filter(x => typeof x === 'string' && x).slice(-150).map(x => x.slice(0, 160));
         if (d.dl && typeof d.dl === 'object' && !Array.isArray(d.dl)) Object.entries(d.dl).slice(-500).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v) && v > 0 && v < 90000) state.dl[k] = Math.round(v); });
         if (Array.isArray(d.ph)) state.ph = d.ph.filter(x => Array.isArray(x) && Number.isFinite(x[0]) && x[0] > 0 && typeof x[1] === 'string' && ID_RE.test(x[1])).slice(-2500).map(x => [x[0], x[1]]);
         if (Number.isFinite(d.remAt) && d.remAt > 0) state.remAt = d.remAt;
@@ -667,7 +682,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   }
   let saveT = 0;
   function flush() {
-    try { localStorage.setItem(LS, JSON.stringify({ v: 1, playlists: state.playlists, activeId: state.activeId, shuffle: state.shuffle, repeat: state.repeat, now: state.now, queue: state.queue, vol: state.vol, rate: state.rate, pos: state.pos, bk: state.bk, recent: state.recent, smart: state.smart, lp: state.lp, remOn: state.remOn, remAt: state.remAt, radio: state.radio, ph: state.ph, dl: state.dl, chg: state.chg, bkSnooze: state.bkSnooze, bad: [...bad].slice(0, 2000) })); renderSto(); } catch (e) { if (e && e.name === 'QuotaExceededError') stoFull(); }
+    try { localStorage.setItem(LS, JSON.stringify({ v: 1, playlists: state.playlists, activeId: state.activeId, shuffle: state.shuffle, repeat: state.repeat, now: state.now, queue: state.queue, vol: state.vol, rate: state.rate, pos: state.pos, bk: state.bk, recent: state.recent, smart: state.smart, lp: state.lp, remOn: state.remOn, remAt: state.remAt, radio: state.radio, ph: state.ph, dl: state.dl, sim: state.sim, rs: state.rs, chg: state.chg, bkSnooze: state.bkSnooze, bad: [...bad].slice(0, 2000) })); renderSto(); } catch (e) { if (e && e.name === 'QuotaExceededError') stoFull(); }
   }
   function save() { clearTimeout(saveT); saveT = setTimeout(flush, 150); }
 
@@ -753,15 +768,10 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   /* ——— Anahtarsız arama ———
      Hiçbir API anahtarı kullanılmaz ve hiçbir şey GitHub Pages'e gönderilmez; sayfa statik, arama istekleri tarayıcıdan
      doğrudan aşağıdaki herkese açık hizmetlere gider (arama kelimesi dışında veri gönderilmez).
-     1. aşama: Piped / Invidious JSON arama uçları (herhangi biri yanıt verirse yeter)
-     2. aşama: YouTube arama sayfasının HTML'ini CORS vekilinden çekip içindeki video bilgilerini ayıklama */
+     Piped / Invidious JSON arama uçları (herhangi biri yanıt verirse yeter); listeyi aşağıdan kendin düzenleyebilirsin.
+     Aracı (CORS vekil) sunucu kullanılmaz: arama kelimesi yalnızca senin listendeki Piped / Invidious sunucularına gider. */
   const PIPED = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee'];
   const INVIDIOUS = ['https://inv.nadeko.net', 'https://yewtu.be', 'https://invidious.nerdvpn.de'];
-  const PROXIES = [
-    u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
-    u => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u),
-    u => 'https://corsproxy.io/?url=' + encodeURIComponent(u)
-  ];
   async function fetchText(url, ms = 9000) {
     const c = new AbortController();
     const t = setTimeout(() => c.abort(), ms);
@@ -789,58 +799,9 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     if (!out.length) throw new Error('boş');
     return out;
   }
-  function jsonAt(str, i) {
-    if (str[i] !== '{') return null;
-    let depth = 0, inStr = false, esc = false;
-    for (let j = i; j < str.length; j++) {
-      const c = str[j];
-      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
-      if (c === '"') inStr = true;
-      else if (c === '{') depth++;
-      else if (c === '}' && --depth === 0) { try { return JSON.parse(str.slice(i, j + 1)); } catch { return null; } }
-    }
-    return null;
-  }
-  function extractData(html) {
-    const re = /ytInitialData\s*=\s*/g;
-    let m;
-    while ((m = re.exec(html))) { const d = jsonAt(html, m.index + m[0].length); if (d) return d; }
-    return null;
-  }
-  function* walk(n, key, d = 0) {
-    if (d > 120 || n === null || typeof n !== 'object') return;
-    if (Array.isArray(n)) { for (const v of n) yield* walk(v, key, d + 1); return; }
-    for (const [k, v] of Object.entries(n)) {
-      if (k === key && v && typeof v === 'object') yield v; else yield* walk(v, key, d + 1);
-    }
-  }
-  const txt = x => !x ? '' : x.simpleText != null ? String(x.simpleText) : (x.runs || []).map(r => r.text || '').join('');
-  function videosFromHtml(html) {
-    const out = [], seen = new Set();
-    const data = extractData(html);
-    if (data) {
-      for (const v of walk(data, 'videoRenderer')) {
-        const id = v.videoId, title = clean(txt(v.title), 200);
-        if (typeof id !== 'string' || !ID_RE.test(id) || seen.has(id) || !title) continue;
-        seen.add(id);
-        out.push({ id, title, author: clean(txt(v.ownerText) || txt(v.longBylineText) || txt(v.shortBylineText), 100) });
-      }
-    }
-    if (!out.length) { // yedek: sayfadaki /watch?v= bağlantıları
-      for (const m of html.matchAll(/\/watch\?v=([\w-]{11})/g)) {
-        if (!seen.has(m[1])) { seen.add(m[1]); out.push({ id: m[1], title: m[1], author: '' }); }
-      }
-    }
-    if (!out.length) throw new Error('boş');
-    return out;
-  }
-  async function viaProxy(mk, q) {
-    return videosFromHtml(await fetchText(mk('https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&hl=tr'), 12000));
-  }
   /* Kaynak listesi, durum göstergesi ve “son çalışanı hatırla” */
   const LS_SVC = 'Web_Music_Player_by_SoftArchX.svc';
-  /* Servis listesi: Piped/Invidious adresleri eklenip silinebilir (yalnızca bu tarayıcıda saklanır).
-     Vekil (YouTube sayfası) servisleri sabittir. */
+  /* Servis listesi: Piped/Invidious adresleri eklenip silinebilir (yalnızca bu tarayıcıda saklanır). */
   const LS_CFG = 'Web_Music_Player_by_SoftArchX.svccfg';
   const cfg = { piped: PIPED.slice(), invidious: INVIDIOUS.slice() };
   function normBase(v) {
@@ -862,8 +823,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   function buildSvc() {
     SVC = [
       ...cfg.piped.map(b => ({ id: 'p:' + b, kind: 'json', type: 'piped', base: b, label: 'Piped · ' + new URL(b).host, run: q => viaPiped(b, q) })),
-      ...cfg.invidious.map(b => ({ id: 'i:' + b, kind: 'json', type: 'invidious', base: b, label: 'Invidious · ' + new URL(b).host, run: q => viaInvidious(b, q) })),
-      ...PROXIES.map((mk, k) => ({ id: 'x:' + k, kind: 'html', label: 'YouTube sayfası · ' + ['allorigins', 'codetabs', 'corsproxy'][k], run: q => viaProxy(mk, q) }))
+      ...cfg.invidious.map(b => ({ id: 'i:' + b, kind: 'json', type: 'invidious', base: b, label: 'Invidious · ' + new URL(b).host, run: q => viaInvidious(b, q) }))
     ];
   }
   buildSvc();
@@ -976,8 +936,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
       try { res = await Promise.race([track(first, q), new Promise((_, rej) => setTimeout(() => rej(new Error('t')), 5000))]); } catch { /* sıradakilere geç */ }
     }
     const rest = SVC.filter(x => x !== first);
-    if (!res) { try { res = await Promise.any(rest.filter(x => x.kind === 'json').map(x => track(x, q))); } catch { /* vekillere geç */ } }
-    if (!res) { try { res = await Promise.any(rest.filter(x => x.kind === 'html').map(x => track(x, q))); } catch { /* hepsi başarısız */ } }
+    if (!res) { try { res = await Promise.any(rest.map(x => track(x, q))); } catch { /* hepsi başarısız */ } }
     if (!res) throw new Error('Arama servislerine ulaşılamadı (ücretsiz servisler bazen kapalı olur). Biraz sonra yeniden dene ya da YouTube bağlantısı yapıştır.');
     lastGood = res.st.id;
     try { localStorage.setItem(LS_SVC, lastGood); } catch { /* yoksay */ }
@@ -994,6 +953,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   /* Benzer adlı kopyalar: “Resmî video / Lyrics / HD / (Official Audio)” gibi eklerle aynı şarkının farklı yüklemelerini aynı sayar.
      Canlı, remix, cover, akustik, yavaşlatılmış gibi gerçekten farklı sürümler farklı kalır. */
   const SIM_NOISE = new Set(['official', 'video', 'audio', 'lyrics', 'lyric', 'lyrical', 'music', 'hd', 'hq', '4k', '1080p', '720p', 'mv', 'clip', 'klip', 'resmi', 'muzik', 'sozleri', 'visualizer', 'visualiser', 'videoclip', 'topic', 'vevo', 'ft', 'feat', 'featuring', 'with', 'full', 'song', 'sarki', 'orijinal', 'remastered', 'remaster']);
+  const SIM_VARIANT = new Set(['live', 'canli', 'remix', 'cover', 'acoustic', 'akustik', 'instrumental', 'karaoke', 'slowed', 'reverb', 'sped', 'speed', 'nightcore', '8d', 'mix', 'edit', 'version', 'versiyon', 'ver', 'demo', 'piano', 'unplugged', 'remake', 'mashup', 'lofi', 'bass', 'boosted', 'extended', 'radio', 'dub', 'part', 'pt', 'vol', 'vs', 'x', 'orchestra', 'orkestra', 'ters', 'yavaslatilmis', 'hizlandirilmis']);
   const SIM_OFFI = /vevo|\btopic\b|official|resmi/i;
   const simCache = new Map();
   function titleKey(title, author) {
@@ -1013,9 +973,22 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   function sameSong(a, b) {
     if (!a.t.length || !b.t.length) return false;
     if (a.sig === b.sig) return true;
-    if (Math.min(a.t.length, b.t.length) < 4) return false;
-    const sb = new Set(b.t); let inter = 0; for (const w of a.t) if (sb.has(w)) inter++;
-    return inter / (a.t.length + b.t.length - inter) >= 0.8;
+    const sa = new Set(a.t), sb = new Set(b.t); let inter = 0; for (const w of sa) if (sb.has(w)) inter++;
+    const mn = Math.min(sa.size, sb.size);
+    if (mn >= 4 && inter / (sa.size + sb.size - inter) >= 0.8) return true;
+    /* Küçük kümenin tamamı büyükte varsa ve fazlalık en çok 2 kelimeyse (ör. “feat. X”, sanatçı adı) aynı şarkı sayılır;
+       fazlalık canlı/remix gibi bir sürüm kelimesi ya da sayıysa farklıdır. */
+    if (mn >= 3 && inter === mn) {
+      const [small, big] = sa.size <= sb.size ? [sa, sb] : [sb, sa];
+      const extra = [...big].filter(w => !small.has(w));
+      return extra.length <= 2 && extra.every(w => !SIM_VARIANT.has(w) && !/^\d+$/.test(w));
+    }
+    return false;
+  }
+  function noteSig(it) {
+    if (!it) return;
+    const k = titleKey(it.title, it.author);
+    if (k.sig) state.rs = [...state.rs.filter(x => x !== k.sig), k.sig].slice(-150);
   }
   function dedupSimilar(items, knownSigs) {
     const out = []; let hidden = 0;
@@ -1027,6 +1000,20 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
       out.push({ it, k });
     }
     return { items: out.map(o => o.it), hidden };
+  }
+
+  function simApply() {
+    if (!S.all) return;
+    const dd = state.sim ? dedupSimilar(S.all) : { items: S.all, hidden: 0 };
+    S.dedup = dd.items; S.hidden = dd.hidden; S.items = S.showAll ? S.all : S.dedup;
+  }
+  function renderSimBtns() {
+    for (const b of [$('#btnSimOn'), $('#btnRecSim')]) { b.textContent = 'Benzerleri gizle: ' + (state.sim ? 'açık' : 'kapalı'); b.setAttribute('aria-pressed', String(state.sim)); }
+  }
+  function toggleSim() {
+    state.sim = !state.sim; save(); simApply(); renderSimBtns(); renderSearch();
+    if (R.pool.length) recRank();
+    toast(state.sim ? 'Benzer adlıları gizleme açık.' : 'Benzer adlıları gizleme kapalı.', 'ok');
   }
 
   /* Arama geçmişi (yalnızca bu tarayıcıda) */
@@ -1064,8 +1051,8 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     setTab('search'); renderSearch();
     if (matchMedia('(max-width:1100px)').matches) $('#queue').scrollIntoView();
     try {
-      const all = await searchFree(q), dd = dedupSimilar(all);
-      S.all = all; S.dedup = dd.items; S.hidden = dd.hidden; S.showAll = false; S.items = dd.items;
+      const all = await searchFree(q);
+      S.all = all; S.showAll = false; simApply();
       S.status = S.items.length ? 'ok' : 'none';
       if (S.items.length) { learnSearch(q, S.items); addSearch(q); }
     } catch (e) {
@@ -1420,8 +1407,9 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     if (S.status === 'err') { st.hidden = false; st.classList.add('err'); st.textContent = S.msg; ul.replaceChildren(); return; }
     if (S.status === 'none') { st.hidden = false; st.textContent = '“' + S.q + '” için sonuç bulunamadı.'; ul.replaceChildren(); return; }
     st.hidden = true;
-    $('#simBar').hidden = !S.hidden;
-    if (S.hidden) { $('#simInfo').textContent = S.hidden + ' benzer sonuç gizlendi.'; $('#btnSim').textContent = S.showAll ? 'Benzerleri gizle' : 'Hepsini göster'; }
+    $('#simBar').hidden = false;
+    $('#simInfo').textContent = S.hidden ? S.hidden + ' benzer sonuç gizlendi.' : (state.sim ? '' : 'Benzer sonuçlar gizlenmiyor.');
+    $('#btnSim').hidden = !S.hidden; $('#btnSim').textContent = S.showAll ? 'Gizlenenleri sakla' : 'Gizlenenleri göster';
     const pl = active();
     ul.replaceChildren(...S.items.map(it => {
       const inList = pl.items.some(x => x.id === it.id);
@@ -1475,7 +1463,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     })));
   }
 
-  function render() { renderSide(); renderList(); renderSearch(); renderQueue(); renderNow(); renderControls(); renderMini(); renderSvc(); renderSh(); renderRec(); renderRem(); renderSto(); renderUndo(); if (!$('#panelSmart').hidden) renderSm(); }
+  function render() { renderSide(); renderList(); renderSearch(); renderQueue(); renderNow(); renderControls(); renderMini(); renderSvc(); renderSh(); renderRec(); renderRem(); renderSto(); renderUndo(); renderSimBtns(); if (!$('#panelSmart').hidden) renderSm(); }
 
   function setTab(name) {
     for (const [k, t, p] of [['list', '#tabList', '#panelList'], ['search', '#tabSearch', '#panelSearch'], ['queue', '#tabQueue', '#panelQueue'], ['rec', '#tabRec', '#panelRec'], ['smart', '#tabSmart', '#panelSmart']]) {
@@ -1600,7 +1588,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   /* Ayarlar: tema, dil, ses, hız, akıllı karıştırma, uyku süresi, arama servisleri, öneri profili */
   function getSettings() {
     return {
-      theme: getTheme(), lang, vol: state.vol, rate: state.rate, smart: state.smart, remind: state.remOn, radio: state.radio, sleepMin: customSleep(),
+      theme: getTheme(), lang, vol: state.vol, rate: state.rate, smart: state.smart, remind: state.remOn, radio: state.radio, similar: state.sim, sleepMin: customSleep(),
       services: { piped: cfg.piped.slice(), invidious: cfg.invidious.slice() },
       taste: { on: taste.on, au: taste.au, a: taste.a, w: taste.w, na: taste.na, nw: taste.nw, nv: taste.nv, lk: taste.lk, ls: taste.ls, ex: taste.ex }
     };
@@ -1615,6 +1603,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     if (typeof x.smart === 'boolean') o.smart = x.smart;
     if (typeof x.remind === 'boolean') o.remind = x.remind;
     if (typeof x.radio === 'boolean') o.radio = x.radio;
+    if (typeof x.similar === 'boolean') o.similar = x.similar;
     if (Number.isInteger(x.sleepMin) && x.sleepMin >= 0 && x.sleepMin <= 720) o.sleepMin = x.sleepMin;
     if (x.services && typeof x.services === 'object' && !Array.isArray(x.services)) {
       const sv = {};
@@ -1634,6 +1623,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     if (o.smart != null) state.smart = o.smart;
     if (o.remind != null) state.remOn = o.remind;
     if (o.radio != null) state.radio = o.radio;
+    if (o.similar != null) state.sim = o.similar;
     if (o.sleepMin != null) {
       try { if (o.sleepMin) localStorage.setItem(LS_SLEEP, String(o.sleepMin)); else localStorage.removeItem(LS_SLEEP); } catch { /* yoksay */ }
     }
@@ -3489,6 +3479,58 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
  [
   "Listelerindeki parçalardan",
   "From your lists"
+ ],
+ [
+  "Benzerleri gizle: açık",
+  "Hide similar: on"
+ ],
+ [
+  "Benzerleri gizle: kapalı",
+  "Hide similar: off"
+ ],
+ [
+  "Benzer adlı şarkılar",
+  "Similar-titled songs"
+ ],
+ [
+  "Gizlenenleri göster",
+  "Show hidden"
+ ],
+ [
+  "Gizlenenleri sakla",
+  "Hide again"
+ ],
+ [
+  "Benzer sonuçlar gizlenmiyor.",
+  "Similar results are not hidden."
+ ],
+ [
+  "Benzer adlıları gizleme açık.",
+  "Hiding similar titles is on."
+ ],
+ [
+  "Benzer adlıları gizleme kapalı.",
+  "Hiding similar titles is off."
+ ],
+ [
+  "Aynı şarkının farklı yüklemelerini (Official Video, Lyrics, HD…) arama ve önerilerde gizler",
+  "Hides other uploads of the same song (Official Video, Lyrics, HD…) in search and recommendations"
+ ],
+ [
+  "Paneli yeniden boyutlandır",
+  "Resize panel"
+ ],
+ [
+  "Paneli yeniden boyutlandır (sürükle, ←/→, çift tıkla sıfırla)",
+  "Resize panel (drag, ←/→, double-click to reset)"
+ ],
+ [
+  "Kendi Piped veya Invidious sunucunu ekleyebilirsin (yalnızca https ve alan adı, örn. https://ornek.org).",
+  "You can add your own Piped or Invidious server (https and a bare domain only, e.g. https://example.org)."
+ ],
+ [
+  "Servisleri silmek veya varsayılana dönmek için düzenleme kipini aç",
+  "Turn on edit mode to delete services or reset to the defaults"
  ]
 ];
   const EXACT = new Map(), PATS = [];
@@ -3666,7 +3708,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
   function trackListen() {
     const now = Date.now(), dt = lis.t ? Math.min(2000, now - lis.t) : 0; lis.t = now;
     const n = state.now; if (!n) return;
-    if (lis.vid !== n.vid) { lis = { vid: n.vid, sec: 0, done: false, t: now }; return; }
+    if (lis.vid !== n.vid) { lis = { vid: n.vid, sec: 0, done: false, t: now }; try { noteSig(curItem()); } catch { /* yoksay */ } return; }
     if (playing && taste.on && dt) dlAdd(dt / 1000);
     if (playing && !lis.done) { lis.sec += dt / 1000; if (lis.sec >= 30) { lis.done = true; learn(curItem(), 1); logPlay(lis.vid); recAuto(); } }
   }
@@ -3761,14 +3803,17 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
       cands.push({ it: Object.assign({}, it, { why, how: hit.length ? 'Eşleşen kelimeler: ' + hit.slice(0, 3).join(', ') : '' }), ak, score });
     }
     cands.sort((x, y) => y.score - x.score);
-    const libSigs = new Set(); state.playlists.forEach(p => p.items.forEach(x => { const k = titleKey(x.title, x.author); if (k.sig) libSigs.add(k.sig); }));
-    state.queue.forEach(x => { const k = titleKey(x.title, x.author); if (k.sig) libSigs.add(k.sig); });
+    const libSigs = new Set(state.sim ? state.rs : []);
+    if (state.sim) {
+      state.playlists.forEach(p => p.items.forEach(x => { const k = titleKey(x.title, x.author); if (k.sig) libSigs.add(k.sig); }));
+      state.queue.forEach(x => { const k = titleKey(x.title, x.author); if (k.sig) libSigs.add(k.sig); });
+    }
     const per = new Map(), out = [], pickedK = [];
     for (const c of cands) {
       const n = per.get(c.ak) || 0;
       if (c.ak && n >= 2) continue;
       const kk = titleKey(c.it.title, c.it.author);
-      if ((kk.sig && libSigs.has(kk.sig)) || pickedK.some(x => sameSong(x, kk))) continue;
+      if (state.sim && ((kk.sig && libSigs.has(kk.sig)) || pickedK.some(x => sameSong(x, kk)))) continue;
       pickedK.push(kk);
       per.set(c.ak, n + 1); out.push(c.it);
       if (out.length >= 15) break;
@@ -4264,6 +4309,37 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     if (!state.remOn) remHide();
   }
 
+  /* Yan panellerin genişliği sürüklenerek ayarlanır (sağ panel ve sol liste paneli); klavye: ←/→, çift tıklama: varsayılan. */
+  const LS_LAYOUT = 'Web_Music_Player_by_SoftArchX.layout';
+  const RZ = { q: { v: '--wq', def: 390, min: 280, max: 760 }, s: { v: '--ws', def: 230, min: 160, max: 380 } };
+  let layout = {};
+  try { const d = JSON.parse(localStorage.getItem(LS_LAYOUT) || '{}'); if (d && typeof d === 'object') for (const k of ['q', 's']) if (Number.isFinite(d[k])) layout[k] = Math.min(RZ[k].max, Math.max(RZ[k].min, Math.round(d[k]))); } catch { /* yoksay */ }
+  function setW(k, w, keep) {
+    const c = RZ[k]; w = Math.round(Math.min(c.max, Math.max(c.min, w, 0), Math.max(c.min, innerWidth * 0.6)));
+    document.documentElement.style.setProperty(c.v, w + 'px'); layout[k] = w;
+    if (keep !== false) try { localStorage.setItem(LS_LAYOUT, JSON.stringify(layout)); } catch { /* yoksay */ }
+    return w;
+  }
+  function resetW(k) { document.documentElement.style.removeProperty(RZ[k].v); delete layout[k]; try { localStorage.setItem(LS_LAYOUT, JSON.stringify(layout)); } catch { /* yoksay */ } }
+  function setupResize() {
+    for (const k of ['q', 's']) { if (layout[k]) setW(k, layout[k], false); }
+    const cur = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(RZ[k].v)) || (k === 'q' ? $('#queue') : document.querySelector('.side')).getBoundingClientRect().width;
+    for (const [k, id] of [['q', '#rzQ'], ['s', '#rzS']]) {
+      const h = $(id); let x0 = 0, w0 = 0;
+      h.addEventListener('pointerdown', e => { e.preventDefault(); x0 = e.clientX; w0 = (k === 'q' ? $('#queue') : document.querySelector('.side')).getBoundingClientRect().width; h.setPointerCapture(e.pointerId); h.classList.add('drag'); });
+      h.addEventListener('pointermove', e => { if (!h.classList.contains('drag')) return; setW(k, w0 + (k === 'q' ? x0 - e.clientX : e.clientX - x0)); });
+      const end = () => h.classList.remove('drag');
+      h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+      h.addEventListener('dblclick', () => resetW(k));
+      h.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const d = (e.shiftKey ? 60 : 20) * (e.key === 'ArrowLeft' ? -1 : 1);
+        setW(k, (k === 'q' ? (-d) : d) + (k === 'q' ? (document.querySelector('#queue').getBoundingClientRect().width) : (document.querySelector('.side').getBoundingClientRect().width)));
+      });
+    }
+  }
+
   /* ——— Olaylar ——— */
   function init() {
     try { localStorage.removeItem('Web_Music_Player_by_SoftArchX.apikey'); } catch { /* yoksay */ }
@@ -4293,6 +4369,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     $('#tabSearch').addEventListener('click', () => setTab('search'));
     $('#tabQueue').addEventListener('click', () => setTab('queue'));
     $('#tabRec').addEventListener('click', () => setTab('rec'));
+    $('#btnSimOn').addEventListener('click', toggleSim); $('#btnRecSim').addEventListener('click', toggleSim);
     $('#btnSim').addEventListener('click', () => { S.showAll = !S.showAll; S.items = S.showAll ? S.all : S.dedup; renderSearch(); });
     $('#btnRecPlay').addEventListener('click', playRecs);
     $('#tabSmart').addEventListener('click', () => setTab('smart'));
@@ -4465,6 +4542,7 @@ dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border
     setInterval(tick, 500);
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { screenOut = !es[0].isIntersecting; renderMini(); }, { threshold: 0.1 }).observe(document.querySelector('.screen'));
     ensureIcon();
+    setupResize();
     setupPwa();
     render();
     startLang();

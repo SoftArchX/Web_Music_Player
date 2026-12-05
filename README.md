@@ -27,10 +27,10 @@ Web Music Player is a YouTube player that runs entirely in your browser, with no
 - **Undo / redo** (`Ctrl+Z`, `Ctrl+Y`) for removing, moving, reordering, deleting lists, clearing the queue and imports (last 30 actions)
 
 **Search and import, with no API key**
-- Search goes through public Piped, then Invidious JSON services, and falls back to reading YouTube pages through a CORS proxy
+- Search goes through public Piped and Invidious JSON services, with no intermediary proxy. You can add your own server from the search panel
 - Paste a video or playlist link and it is recognized automatically (it asks before adding a whole playlist)
 - Visible status of every search service and which one answered, a speed check, an editable service list and search history
-- **Similar-title filter:** hides re-uploads of the same song that differ only by tags like “Official Video”, “Lyrics” or “HD” (live, remix and cover versions are kept); one tap shows them all. Recommendations skip songs you already have
+- **Similar-title filter:** hides re-uploads of the same song that differ only by tags like “Official Video”, “Lyrics” or “HD” (live, remix and cover versions are kept); one tap shows them all. Recommendations skip songs you already have or just played. The filter can be switched off for both search and recommendations
 
 **Playlists**
 - Multiple lists, drag-and-drop ordering, move/copy between lists, filter
@@ -47,6 +47,7 @@ Web Music Player is a YouTube player that runs entirely in your browser, with no
 **Smart lists and statistics** (built from on-device listening history only): *Most played*, *Last 30 days*, *Never played*, *This time last year*, plus a **Statistics** view with total listening time, a 7-day chart, top artists and your busiest hour, with a reset button. Play them all or save them as a real list. History is kept only while learning is on and covers the last 2500 plays longer than 30 s.
 
 **Other**
+- Resizable side panels (drag, arrow keys, double-click to reset)
 - Turkish / English switch, light / dark / auto theme, storage usage meter, keyboard shortcuts
 - PWA: installable with an offline shell. The site still opens if `manifest.webmanifest` or `sw.js` are missing
 
@@ -54,7 +55,7 @@ Web Music Player is a YouTube player that runs entirely in your browser, with no
 
 - **No API key, no account, no analytics.** There is no API key field in the app.
 - Your lists, settings and listening data stay on your device. They are never sent to a server.
-- The only outgoing requests are: the YouTube player, the search services (Piped / Invidious, and a CORS proxy as a fallback) and oEmbed for video titles. For recommendations only artist / keyword searches are sent, never the profile.
+- The only outgoing requests are: the YouTube player, the search services (Piped / Invidious) and oEmbed for video titles. For recommendations only artist / keyword searches are sent, never the profile.
 
 ### Limitations
 
@@ -89,10 +90,10 @@ Web Music Player, sunucusu ve API anahtarı olmadan tamamen tarayıcında çalı
 - **Geri al / yinele** (`Ctrl+Z`, `Ctrl+Y`): silme, taşıma, sıralama, liste silme, sıra temizleme ve içe aktarma (son 30 işlem)
 
 **Arama ve içe aktarma (API anahtarı yok)**
-- Arama önce herkese açık Piped, sonra Invidious JSON servislerinden yapılır; olmazsa YouTube sayfası CORS proxy üzerinden okunur
+- Arama herkese açık Piped ve Invidious JSON servislerinden yapılır, aracı proxy kullanılmaz. Arama panelinden kendi sunucunu ekleyebilirsin
 - Video veya oynatma listesi bağlantısı yapıştırınca otomatik tanınır (tüm listeyi eklemeden önce sorar)
 - Servislerin ve cevap veren kaynağın görünür durumu, hız testi, düzenlenebilir servis listesi ve arama geçmişi
-- **Benzer ad filtresi:** aynı şarkının “Official Video”, “Lyrics”, “HD” gibi eklerle farklılaşan kopya yüklemelerini gizler (canlı, remix, cover sürümleri kalır); tek dokunuşla hepsi gösterilir. Öneriler zaten sahip olduğun şarkıları atlar
+- **Benzer ad filtresi:** aynı şarkının “Official Video”, “Lyrics”, “HD” gibi eklerle farklılaşan kopya yüklemelerini gizler (canlı, remix, cover sürümleri kalır); tek dokunuşla hepsi gösterilir. Öneriler zaten sahip olduğun veya az önce çaldığın şarkıları atlar. Filtre hem arama hem öneri için kapatılabilir
 
 **Listeler**
 - Birden çok liste, sürükle-bırak sıralama, listeler arası taşıma/kopyalama, filtre
@@ -109,6 +110,7 @@ Web Music Player, sunucusu ve API anahtarı olmadan tamamen tarayıcında çalı
 **Akıllı listeler ve istatistik** (yalnızca cihazdaki dinleme geçmişinden): *En çok dinlenen*, *Son 30 gün*, *Hiç dinlenmemiş*, *Geçen yıl bu günler* ve toplam dinleme süresi, 7 günlük grafik, en çok dinlenen sanatçılar ve en aktif saatini gösteren **İstatistik** görünümü (sıfırlama düğmesiyle). Hepsini çalabilir veya gerçek bir liste olarak kaydedebilirsin. Geçmiş yalnızca Öğrenme açıkken tutulur ve 30 sn'den uzun dinlenen son 2500 parçayı kapsar.
 
 **Diğer**
+- Yeniden boyutlandırılabilir yan paneller (sürükle, ok tuşları, çift tıkla sıfırla)
 - Türkçe / İngilizce düğmesi, açık/koyu/otomatik tema, depolama göstergesi, klavye kısayolları
 - PWA: yüklenebilir, çevrimdışı kabuk. `manifest.webmanifest` veya `sw.js` olmasa da site açılır
 
@@ -116,7 +118,7 @@ Web Music Player, sunucusu ve API anahtarı olmadan tamamen tarayıcında çalı
 
 - **API anahtarı yok, hesap yok, analitik yok.** Uygulamada API anahtarı alanı bulunmaz.
 - Listelerin, ayarların ve dinleme verilerin cihazında kalır; hiçbir sunucuya gönderilmez.
-- Dışarı giden tek istekler: YouTube oynatıcısı, arama servisleri (Piped / Invidious, yedek olarak CORS proxy) ve video başlıkları için oEmbed. Öneri için yalnızca sanatçı / kelime araması gider, profilin kendisi gitmez.
+- Dışarı giden tek istekler: YouTube oynatıcısı, arama servisleri (Piped / Invidious) ve video başlıkları için oEmbed. Öneri için yalnızca sanatçı / kelime araması gider, profilin kendisi gitmez.
 
 ### Sınırlamalar
 
